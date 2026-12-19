@@ -1,4 +1,4 @@
-# Project Tactus: Camera-Free Sheet Alignment Check and Surface Profiler
+# Project-tactus: Camera-Free Sheet Alignment Check and Surface Profiler
 
 **Team 22 Â· PCB Cupid Hardware Hackathon 4.0**
 
@@ -27,7 +27,7 @@ Verifies that stock is seated against the datum and free of surface defects befo
 
 ## 1. Overview
 
-Project Tactus is a compact inspection station that checks a workpiece before it is machined. It answers two questions without using a camera:
+Project-tactus is a compact inspection station that checks a workpiece before it is machined. It answers two questions without using a camera:
 
 1. Is the workpiece properly seated against the machine's datum (reference) edges?
 2. Is its surface free of local defects such as dents, cavities and bumps, and if not, where are they?
@@ -72,21 +72,21 @@ Build a low-cost, camera-independent station that physically verifies that stock
 
 ## 3. Target Users
 
-Project Tactus is aimed at industrial CNC and sheet or plate processing operations, where the cost of one bad setup is high and the check can be built into the workflow.
+Project-tactus is aimed at industrial CNC and sheet or plate processing operations, where the cost of one bad setup is high and the check can be built into the workflow.
 
-- **CNC machining and fabrication plants.** Production and setup teams that load stock onto machining centres, routers and similar machines. They need to know that stock is seated against the datum and free of defects before a cycle starts, because a mistake risks scrap, tooling and machine time. Project Tactus gives them a fast, repeatable pre-check with a recorded result, instead of a visual judgement.
+- **CNC machining and fabrication plants.** Production and setup teams that load stock onto machining centres, routers and similar machines. They need to know that stock is seated against the datum and free of defects before a cycle starts, because a mistake risks scrap, tooling and machine time. Project-tactus gives them a fast, repeatable pre-check with a recorded result, instead of a visual judgement.
 - **Sheet-metal and plate processing lines.** Operations running laser, plasma, waterjet or CNC routing on incoming plate and sheet. Defects such as dents, bumps and local warp, and misplaced loading, directly affect cut quality and nesting yield. The station screens each sheet and reports where the problems are.
 - **Quality control and incoming-inspection departments.** Teams responsible for accepting raw material and verifying surface condition. The dashboard's surface map and anomaly table, with coordinates for every flagged defect, provide a traceable record that can be kept with the batch.
 - **Automation and robotic-cell integrators.** Companies building cells where robots or handling systems load stock. After loading, the station verifies placement and surface condition before the machine is released, closing the loop that unattended cells need.
 - **Machine-tool builders and system integrators.** Builders of CNC and cutting machines who want to offer a low-cost stock-verification option without adding a full vision system. The pass or fail state and defect coordinates can feed a machine's start interlock.
 
-**What it is not.** Project Tactus is a screening tool, not a replacement for calibrated metrology equipment, and it is not intended where certified measurement uncertainty is required.
+**What it is not.** Project-tactus is a screening tool, not a replacement for calibrated metrology equipment, and it is not intended where certified measurement uncertainty is required.
 
 ---
 
 ## 4. Our Solution
 
-Project Tactus combines three elements:
+Project-tactus combines three elements:
 
 1. **Datum limit-switch pair.** Two tactile limit switches sit on the two orthogonal datum edges (length and breadth) of the inspection bed. The workpiece counts as seated only when both are closed and held for 150 ms. Until then the arm stays parked and a misalignment LED stays lit.
 2. **Two-link SCARA-style arm.** Two MG90S servos drive a planar arm with two 91 mm links. The firmware solves the arm's inverse kinematics so the probe tip can be commanded to any `(X, Y)` point in the inspection area, and drives it along a serpentine raster path with 2 mm between lines and 1.5 mm micro-steps.
@@ -334,10 +334,13 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 
 ## 11. FirmGen Work
 
-*(Add a short description of the FirmGen work here, in two or three sentences.)*
+During early firmware bring-up with **FirmGen / CraftifAI** on the Glyph ESP32-S3 (COM7), we iteratively developed, built, and flashed the MG90S servo PWM driver (GPIO 9 & GPIO 10, 50 Hz, 500–2400 µs), two-link planar inverse kinematics (L = 12.5 cm), and a six-row zigzag raster scan routine with Doxygen documentation generation.
 
-- **FirmGen image:** *(Add image and description here.)*
-- **FirmGen document (PDF):** *(Add PDF and description here.)*
+![FirmGen Task List Summary 1](FirmGen/firmgen_task_list_1.jpg)
+
+![FirmGen Task List Summary 2](FirmGen/firmgen_task_list_2.jpg)
+
+- **FirmGen Session Export (PDF):** [MG90S Servo Control & 2-DOF Planar Robotic Arm Firmware](FirmGen/firmgen_session_export.pdf) — Complete 3-page session export covering single-servo sweep bring-up, dual-servo rectangle tracing, board-relative placement fixes, and the final +X HOME 6-row zigzag raster build.
 
 ---
 
@@ -376,9 +379,9 @@ We list these openly, so the scope of the project is clear:
 ## 14. Team and Acknowledgements
 
 **Team 22**
-- Shanthos
-- Venkatesh
-- Santhiya
+- Shanthosh S
+- Venkatesh B
+- Santhiya K
 - Mayakavin
 
 - **Event:** PCB Cupid Hardware Hackathon 4.0.

@@ -1,6 +1,6 @@
 # Project-tactus: Camera-Free Sheet Alignment Check and Surface Profiler
 
-**Team 22 · PCB Cupid Hardware Hackathon 4.0**
+**Team 22 Â· PCB Cupid Hardware Hackathon 4.0**
 
 Verifies that stock is seated against the datum and free of surface defects before the CNC machine starts, using contact and magnetic sensing instead of vision.
 
@@ -22,6 +22,7 @@ Verifies that stock is seated against the datum and free of surface defects befo
 - [12. Limitations](#12-limitations)
 - [13. Future Improvements](#13-future-improvements)
 - [14. Team and Acknowledgements](#14-team-and-acknowledgements)
+- [15. Demo Videos and Demo Photos](#15-demo-videos-and-demo-photos)
 
 ---
 
@@ -32,7 +33,7 @@ Project-tactus is a compact inspection station that checks a workpiece before it
 1. Is the workpiece properly seated against the machine's datum (reference) edges?
 2. Is its surface free of local defects such as dents, cavities and bumps, and if not, where are they?
 
-Two limit switches on the datum edges confirm seating. A two-link (SCARA-style) arm driven by two MG90S servos then sweeps a magnetic probe over a 100 × 50 mm inspection area in a 2 mm raster pattern. A QMC6309 magnetometer measures the field at the probe, the firmware flags readings that deviate from a self-acquired baseline, and every confirmed defect is logged with its position. Results appear live on a built-in Wi-Fi dashboard (a 51 × 26 surface map and an anomaly table) and over serial.
+Two limit switches on the datum edges confirm seating. A two-link (SCARA-style) arm driven by two MG90S servos then sweeps a magnetic probe over a 100 Ã— 50 mm inspection area in a 2 mm raster pattern. A QMC6309 magnetometer measures the field at the probe, the firmware flags readings that deviate from a self-acquired baseline, and every confirmed defect is logged with its position. Results appear live on a built-in Wi-Fi dashboard (a 51 Ã— 26 surface map and an anomaly table) and over serial.
 
 ---
 
@@ -59,7 +60,7 @@ Build a low-cost, camera-independent station that physically verifies that stock
 
 **In scope for this project**
 - Verifying seating against the datum edges using tactile limit switches.
-- Sweeping a 100 × 50 mm area with a magnetic probe on a two-link servo arm, at 2 mm line spacing.
+- Sweeping a 100 Ã— 50 mm area with a magnetic probe on a two-link servo arm, at 2 mm line spacing.
 - Detecting defects as deviations from a self-acquired magnetic baseline, and recording their position.
 - Reporting state, defect locations and a surface map live on a Wi-Fi dashboard and over serial.
 
@@ -107,7 +108,7 @@ The magnetic field of a small permanent magnet falls off steeply with distance. 
 ### 5.3 Anomaly detection algorithm
 The detector in the firmware runs as a small state machine on every magnetometer sample taken during the sweep:
 
-1. **Acquire baseline.** The first 5 consecutive readings that stay within ±3 units of each other are averaged and locked as the baseline. If a reading drifts outside that tolerance, the window restarts.
+1. **Acquire baseline.** The first 5 consecutive readings that stay within Â±3 units of each other are averaged and locked as the baseline. If a reading drifts outside that tolerance, the window restarts.
 2. **Monitor.** Each new reading is compared with the baseline. A deviation of more than 5 units marks a candidate at the current position.
 3. **Track candidate.** The candidate is followed over 4 samples in total (the trigger sample plus the next three). If at least 3 of the 4 exceed the threshold, it is confirmed as a defect; if the reading settles back down, the candidate is discarded.
 4. **Record and re-lock.** A confirmed defect is stored with its board position, the baseline reference and the peak reading, and its cell on the map is marked. The detector then re-acquires a baseline, so that a new plateau in the surface does not cause repeated false triggers.
@@ -116,9 +117,9 @@ Up to 200 defects are logged per scan.
 
 ### 5.4 Kinematics and coordinates
 - The base servo shaft is the origin of the arm's coordinate system, with `+X` to the right and `+Y` toward the inspection area.
-- The firmware solves the two-link inverse kinematics for the commanded `(X, Y)`. A point is rejected if it lies closer than 15 mm or farther than `(L1 + L2 − 2)` mm from the shaft, or if either joint would leave the 5° to 175° range.
+- The firmware solves the two-link inverse kinematics for the commanded `(X, Y)`. A point is rejected if it lies closer than 15 mm or farther than `(L1 + L2 âˆ’ 2)` mm from the shaft, or if either joint would leave the 5Â° to 175Â° range.
 - Positions are converted into board-local coordinates measured from the L-datum corner (the top-right corner of the inspection area), with `X` from 0 to 100 mm and `Y` from 0 to 50 mm. These are the coordinates shown on the dashboard and in the serial report.
-- Results are stored in a 51 × 26 grid (2 mm resolution) with three states: unscanned (`0`), normal (`1`) and confirmed anomaly (`2`). A confirmed anomaly is never overwritten by a normal reading.
+- Results are stored in a 51 Ã— 26 grid (2 mm resolution) with three states: unscanned (`0`), normal (`1`) and confirmed anomaly (`2`). A confirmed anomaly is never overwritten by a normal reading.
 
 ### 5.5 Operating sequence
 
@@ -136,30 +137,30 @@ Up to 200 defects are logged per scan.
 ## 6. System Architecture
 
 ```text
-24 V 2 A adapter ─► panel-mount DC jack ─► LM2596 buck (set to 5.0 V)
-                                                    │
-                       ┌────────────────────────────┴───────────────────────────┐
-                       │ 5 V servo branch                                       │ 5 V logic
-                       ▼                                                        ▼
-             MG90S base servo  ◄── PWM GPIO 9                        ┌────────────────────────┐
-             MG90S elbow servo ◄── PWM GPIO 10                       │ Glyph ESP32-S3         │
-             (220 µF across servo supply)                            │ (Arduino firmware)     │
-                                                                     │                        │
-             QMC6309 magnetometer ◄─ I2C ───────────────────────────►│ SDA GPIO 4 / SCL GPIO 5│
-             3.3 V supply to sensor                                  │                        │
-             Datum switch 1 (length) ───────────────────────────────►│ GPIO 13 (pull-up)      │
-             Datum switch 2 (breadth) ──────────────────────────────►│ GPIO 14 (pull-up)      │
-             Misalignment LED ◄──────────────────────────────────────│ GPIO 8                 │
-                                                                     │                        │
-             Phone / laptop ◄── Wi-Fi SoftAP ───────────────────────►│ Web dashboard          │
-             Serial monitor ◄───── USB ─────────────────────────────►│ 115200 baud telemetry  │
-                                                                     └────────────────────────┘
+24 V 2 A adapter â”€â–º panel-mount DC jack â”€â–º LM2596 buck (set to 5.0 V)
+                                                    â”‚
+                       â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”�
+                       â”‚ 5 V servo branch                                       â”‚ 5 V logic
+                       â–¼                                                        â–¼
+             MG90S base servo  â—„â”€â”€ PWM GPIO 9                        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”�
+             MG90S elbow servo â—„â”€â”€ PWM GPIO 10                       â”‚ Glyph ESP32-S3         â”‚
+             (220 ÂµF across servo supply)                            â”‚ (Arduino firmware)     â”‚
+                                                                     â”‚                        â”‚
+             QMC6309 magnetometer â—„â”€ I2C â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–ºâ”‚ SDA GPIO 4 / SCL GPIO 5â”‚
+             3.3 V supply to sensor                                  â”‚                        â”‚
+             Datum switch 1 (length) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–ºâ”‚ GPIO 13 (pull-up)      â”‚
+             Datum switch 2 (breadth) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–ºâ”‚ GPIO 14 (pull-up)      â”‚
+             Misalignment LED â—„â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚ GPIO 8                 â”‚
+                                                                     â”‚                        â”‚
+             Phone / laptop â—„â”€â”€ Wi-Fi SoftAP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–ºâ”‚ Web dashboard          â”‚
+             Serial monitor â—„â”€â”€â”€â”€â”€ USB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–ºâ”‚ 115200 baud telemetry  â”‚
+                                                                     â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ### Software structure
 - **Platform:** Arduino IDE on the ESP32-S3 (Glyph), using the ESP32 Arduino core.
 - **Libraries:** `ESP32Servo` (servo PWM); `Wire`, `WiFi` and `WebServer` come with the ESP32 core. The QMC6309 is driven by a small register-level driver inside the sketch.
-- **Servo output:** pulse widths of 500 to 2400 µs for 0° to 180°, written in microseconds for fine resolution, with half-degree interpolation steps for smooth moves.
+- **Servo output:** pulse widths of 500 to 2400 Âµs for 0Â° to 180Â°, written in microseconds for fine resolution, with half-degree interpolation steps for smooth moves.
 - **Web dashboard:** a single page embedded in flash and served by the ESP32 itself. It needs no internet connection.
 
 | Endpoint | Purpose |
@@ -171,7 +172,7 @@ Up to 200 defects are logged per scan.
 ### Dashboard
 - **State badge:** `MISALIGNED`, `ALIGNED / SCANNING`, `SCAN COMPLETE` or `QMC6309 NOT FOUND`.
 - **Live telemetry cards:** probe position and joint angles, live field magnitude, locked baseline, and current deviation against the trigger threshold.
-- **Surface matrix tab:** the 100 × 50 mm map at 2 mm resolution with unscanned, normal and anomaly cells, the probe's current cell highlighted, and a hover inspector for any cell's coordinates.
+- **Surface matrix tab:** the 100 Ã— 50 mm map at 2 mm resolution with unscanned, normal and anomaly cells, the probe's current cell highlighted, and a hover inspector for any cell's coordinates.
 - **Recorded anomalies tab:** a table of every confirmed defect with its coordinates, reference, peak and delta.
 
 ### Mechanical structure
@@ -197,11 +198,11 @@ Up to 200 defects are logged per scan.
 ## 8. Wiring and Power
 
 ### 8.1 Power chain
-`24 V 2 A adapter → panel-mount DC jack → LM2596 buck converter → 5 V rail`
+`24 V 2 A adapter â†’ panel-mount DC jack â†’ LM2596 buck converter â†’ 5 V rail`
 
 - Set the LM2596 output to `5.0 V` with a multimeter, with nothing connected, before attaching the Glyph or the servos.
 - The 5 V rail feeds the Glyph board and a separate servo branch, each wired back to the converter.
-- A 220 µF capacitor sits across the servo supply to absorb start-up current spikes.
+- A 220 ÂµF capacitor sits across the servo supply to absorb start-up current spikes.
 - All grounds join at a single point. Never power the servos from the laptop's USB port.
 
 ### 8.2 Connections (as used in the firmware)
@@ -234,26 +235,26 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 - The 5 V supply for the servos, connected as in section 8.
 
 ### 9.2 Install the ESP32 board package
-1. Open Arduino IDE, then **File → Preferences**.
+1. Open Arduino IDE, then **File â†’ Preferences**.
 2. In **Additional boards manager URLs**, add Espressif's package index: `https://espressif.github.io/arduino-esp32/package_esp32_index.json` *(If it has changed, copy the current URL from Espressif's Arduino-ESP32 installation guide.)*
-3. Open **Tools → Board → Boards Manager**, search for `esp32` and install **esp32 by Espressif Systems**.
+3. Open **Tools â†’ Board â†’ Boards Manager**, search for `esp32` and install **esp32 by Espressif Systems**.
 
 ### 9.3 Install the library
-1. Open **Sketch → Include Library → Manage Libraries**.
+1. Open **Sketch â†’ Include Library â†’ Manage Libraries**.
 2. Search for `ESP32Servo` and install it.
 3. `Wire`, `WiFi` and `WebServer` are bundled with the ESP32 core, so nothing else is needed.
 
 ### 9.4 Select the board and settings
-- **Tools → Board → esp32 → ESP32S3 Dev Module**
-- **Tools → USB CDC On Boot → Enabled** (so serial output works over the USB port)
+- **Tools â†’ Board â†’ esp32 â†’ ESP32S3 Dev Module**
+- **Tools â†’ USB CDC On Boot â†’ Enabled** (so serial output works over the USB port)
 - Leave the other options at their defaults unless your board's documentation says otherwise.
-- **Tools → Port** → choose the Glyph's serial port.
+- **Tools â†’ Port** â†’ choose the Glyph's serial port.
 
 ### 9.5 Upload
 1. Open the project sketch in Arduino IDE and click **Verify** to compile it.
 2. Click **Upload**.
 3. If the upload does not start, put the board into download mode: hold **BOOT**, tap **RESET**, release **BOOT**, then upload again. The port may change in this mode.
-4. Open **Tools → Serial Monitor** at `115200` baud. You should see the system-ready message, the Wi-Fi details and the magnetometer address.
+4. Open **Tools â†’ Serial Monitor** at `115200` baud. You should see the system-ready message, the Wi-Fi details and the magnetometer address.
 
 ### 9.6 Configuration (edit at the top of the sketch)
 
@@ -264,11 +265,11 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 | `L1`, `L2` | `91 mm` | Arm link lengths |
 | `SHAFT_FROM_LEFT_BORDER`, `BOARD_FROM_LEFT_BORDER`, `BOARD_BOTTOM_Y` | `48, 40, 40 mm` | Measured deck geometry; set these to match your build |
 | `LINE_STEP_MM`, `PATH_STEP_MM` | `2.0, 1.5 mm` | Raster line spacing and micro-step size |
-| `US_MIN`, `US_MAX` | `500, 2400 µs` | Servo pulse range |
-| `BASE_TRIM_DEG`, `ELBOW_TRIM_DEG` | `0°` | Per-joint trim for mechanical zero offsets |
-| `CURL_BASE_DEG`, `CURL_ELBOW_DEG` | `55°, 160°` | Home (folded) pose |
+| `US_MIN`, `US_MAX` | `500, 2400 Âµs` | Servo pulse range |
+| `BASE_TRIM_DEG`, `ELBOW_TRIM_DEG` | `0Â°` | Per-joint trim for mechanical zero offsets |
+| `CURL_BASE_DEG`, `CURL_ELBOW_DEG` | `55Â°, 160Â°` | Home (folded) pose |
 | `HOLD_CONFIRM_MS` | `150 ms` | Time both switches must stay closed to latch alignment |
-| `STABLE_COUNT_REQ`, `STABLE_TOLERANCE` | `5, ±3` | Baseline acquisition rule |
+| `STABLE_COUNT_REQ`, `STABLE_TOLERANCE` | `5, Â±3` | Baseline acquisition rule |
 | `TRIGGER_DIFF`, `CONFIRM_SAMPLES` | `5, 4` | Anomaly trigger threshold and confirmation window |
 
 ### 9.7 Running a scan
@@ -294,7 +295,7 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 
 ## 10. Bill of Materials (BOM)
 
-| # | Component | Qty | Cost (₹) | Role in the project |
+| # | Component | Qty | Cost (â‚¹) | Role in the project |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Glyph ESP32-S3 Development Board (Wi-Fi and Bluetooth, with BMS, without soldered headers) | 1 | 899 | Main controller and Wi-Fi dashboard host |
 | 2 | MG90S Metal Gear Micro Servo Motor | 3 | 897 | Base and elbow joints (2 used, 1 spare) |
@@ -302,31 +303,31 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 | 4 | N35 Neodymium Disc Magnet, 10 mm | 1 | 39 | Probe plunger magnet |
 | 5 | N35 Neodymium Disc Magnet, 5 mm | 1 | 25 | Alternative magnet size for tuning |
 | 6 | N35 Neodymium Disc Magnet, 3 mm | 2 | 38 | Alternative magnet size for tuning |
-| 7 | SS304 Compression Spring, 5 mm OD × 10 mm | 2 | 20 | Probe spring |
+| 7 | SS304 Compression Spring, 5 mm OD Ã— 10 mm | 2 | 20 | Probe spring |
 | 8 | Limit Switch | 5 | 145 | Datum switches (2 used, 3 spare) |
 | 9 | 24 V 2 A DC Power Adapter | 1 | 499 | Main power input |
 | 10 | LM2596 DC-DC Buck Converter Module | 1 | 299 | 24 V to 5 V conversion |
 | 11 | Panel-Mount DC Jack | 1 | 49 | Power input connector |
-| 12 | 220 µF 50 V Through-Hole Capacitor | 1 | 29 | Servo supply decoupling |
+| 12 | 220 ÂµF 50 V Through-Hole Capacitor | 1 | 29 | Servo supply decoupling |
 | 13 | Red DC Hookup Wire, 1 m | 3 | 60 | Power wiring |
 | 14 | Resistor Box | 1 | 99 | LED series resistor and general use |
-| 15 | 2.2 kΩ Through-Hole Resistor, Pack of 10 | 1 | 20 | General use and spare pull-ups |
+| 15 | 2.2 kÎ© Through-Hole Resistor, Pack of 10 | 1 | 20 | General use and spare pull-ups |
 | 16 | 5 mm Red LED | 3 | 18 | Misalignment indicator (1 used) |
 | 17 | Round Push Button | 1 | 19 | Spare (not used in the current firmware) |
-| 18 | 2×40 Female Pin Header | 1 | 44 | Board socketing |
-| 19 | 2×40 Male Pin Header | 1 | 44 | Board connections |
+| 18 | 2Ã—40 Female Pin Header | 1 | 44 | Board socketing |
+| 19 | 2Ã—40 Male Pin Header | 1 | 44 | Board connections |
 | 20 | Header Pins, Male | 2 | 48 | Module and board connections |
 | 21 | Header Pins, Female | 2 | 48 | Module and board connections |
 | 22 | Male-to-Female Jumper Wire, Pack of 20 | 2 | 118 | Prototyping and wiring |
 | 23 | Female-to-Female Jumper Wire, Pack of 20 | 2 | 118 | Prototyping and wiring |
 | 24 | Male-to-Male Jumper Wire Set, 20 pieces | 1 | 40 | Prototyping and wiring |
-| 25 | M2 × 6 mm Phillips Pan Head Screw, SS304 | 6 | 36 | Mechanical assembly |
-| 26 | M3 × 6 mm Phillips Pan Head Screw, SS304 | 12 | 72 | Mechanical assembly |
+| 25 | M2 Ã— 6 mm Phillips Pan Head Screw, SS304 | 6 | 36 | Mechanical assembly |
+| 26 | M3 Ã— 6 mm Phillips Pan Head Screw, SS304 | 12 | 72 | Mechanical assembly |
 | 27 | M2 Hex Nut, SS304 | 6 | 24 | Mechanical assembly |
 | 28 | M3 Hex Nut, SS304 | 12 | 48 | Mechanical assembly |
-| | **Component subtotal** | | **₹3,994** | |
-| | **Event delivery charges (₹99 × 6 orders)** | | **₹594** | |
-| | **Total ordered** | | **₹4,588** | |
+| | **Component subtotal** | | **â‚¹3,994** | |
+| | **Event delivery charges (â‚¹99 Ã— 6 orders)** | | **â‚¹594** | |
+| | **Total ordered** | | **â‚¹4,588** | |
 
 3D-printed and laser-cut structural parts are made from the event's printing resources and are not included in the list above.
 
@@ -334,13 +335,13 @@ None of the GPIOs used are ESP32-S3 strapping pins.
 
 ## 11. FirmGen Work
 
-During early firmware bring-up with **FirmGen / CraftifAI** on the Glyph ESP32-S3 (COM7), we iteratively developed, built, and flashed the MG90S servo PWM driver (GPIO 9 & GPIO 10, 50 Hz, 500�2400 �s), two-link planar inverse kinematics (L = 12.5 cm), and a six-row zigzag raster scan routine with Doxygen documentation generation.
+During early firmware bring-up with **FirmGen / CraftifAI** on the Glyph ESP32-S3 (COM7), we iteratively developed, built, and flashed the MG90S servo PWM driver (GPIO 9 & GPIO 10, 50 Hz, 500–2400 µs), two-link planar inverse kinematics (L = 12.5 cm), and a six-row zigzag raster scan routine with Doxygen documentation generation.
 
 ![FirmGen Task List Summary 1](FirmGen/firmgen_task_list_1.jpg)
 
 ![FirmGen Task List Summary 2](FirmGen/firmgen_task_list_2.jpg)
 
-- **FirmGen Session Export (PDF):** [MG90S Servo Control & 2-DOF Planar Robotic Arm Firmware](FirmGen/firmgen_session_export.pdf) � Complete 3-page session export covering single-servo sweep bring-up, dual-servo rectangle tracing, board-relative placement fixes, and the final +X HOME 6-row zigzag raster build.
+- **FirmGen Session Export (PDF):** [MG90S Servo Control & 2-DOF Planar Robotic Arm Firmware](FirmGen/firmgen_session_export.pdf) — Complete 3-page session export covering single-servo sweep bring-up, dual-servo rectangle tracing, board-relative placement fixes, and the final +X HOME 6-row zigzag raster build.
 
 ---
 
@@ -352,9 +353,9 @@ We list these openly, so the scope of the project is clear:
 - **No thickness measurement and no compensation.** The system inspects and flags; it does not measure absolute thickness or correct the toolpath.
 - **Ferromagnetic stock.** The probe relies on a magnet and a magnetometer, so steel and other ferromagnetic stock will disturb the field and the plunger force. The system is designed for non-ferromagnetic stock, and steel plate needs separate validation before it is used on it.
 - **Nearby magnetic disturbances.** Servo motors, steel fixtures and current-carrying wires affect the magnetometer, so sensor placement and the baseline matter.
-- **Empirically tuned thresholds.** The baseline tolerance (±3 units) and the trigger threshold (5 units) were tuned on our setup and must be re-tuned when the material, magnet, spring or geometry changes.
+- **Empirically tuned thresholds.** The baseline tolerance (Â±3 units) and the trigger threshold (5 units) were tuned on our setup and must be re-tuned when the material, magnet, spring or geometry changes.
 - **One scan per power-up.** After a scan completes, the board must be reset to run another.
-- **Fixed inspection area.** The sweep covers a 100 × 50 mm area defined by the measured deck geometry in the firmware. Larger workpieces need a larger arm or a different motion system.
+- **Fixed inspection area.** The sweep covers a 100 Ã— 50 mm area defined by the measured deck geometry in the firmware. Larger workpieces need a larger arm or a different motion system.
 - **Servo accuracy.** Hobby servos run open-loop with limited resolution and some mechanical play, so reported defect positions are accurate to roughly a millimetre or two, not better.
 - **Contact probing.** The probe touches the surface. Very light stock could be dragged by friction, and delicate finishes could be marked, so spring force and sweep speed need tuning per material.
 - **Open local Wi-Fi network.** The dashboard runs on a local access point with a default password. It is suited to a bench or cell, and the password should be changed before any deployment.
@@ -389,3 +390,27 @@ We list these openly, so the scope of the project is clear:
 - **Libraries:** `ESP32Servo`, plus the ESP32 Arduino core (`Wire`, `WiFi`, `WebServer`).
 - **Arm concept:** adapted from the open-source two-servo planar arm design shown in the Makerblog.at video *"2D Arm with 2 Servos and Arduino"*.
 - **License:** *(Add your preferred license here.)*
+
+---
+
+## 15. Demo Videos and Demo Photos
+
+### Demo Video
+- **YouTube Demo:** [Watch Project-tactus Hardware Demo](https://youtu.be/bb4GwgC0kYs?si=pKBMaGJU9hWQpYvW)
+
+### Demo Photos
+
+#### Hardware Rig — Top View (PCB, Buck Converter, Limit Switches & Probe)
+![Hardware Rig Top View](Demo/demo_top_view_1.jpg)
+
+#### 2-DOF SCARA Arm & Probe Assembly — Side View
+![2-DOF SCARA Arm Side View](Demo/demo_side_view.jpg)
+
+#### Surface Scanning Over Sample Sheet — Top View
+![Surface Scanning Top View](Demo/demo_top_view_2.jpg)
+
+#### Live Bench Test & Dashboard Setup
+![Bench Test Setup](Demo/demo_bench_setup.jpg)
+
+#### Team 22 — PCB Cupid Hardware Hackathon 4.0
+![Team 22](Demo/demo_team_22.jpg)

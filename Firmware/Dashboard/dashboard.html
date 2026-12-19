@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wiper Surface &amp; Alignment Inspector</title>
+  <style>
+    :root {
+      --bg-app: #0b0f14;
+      --bg-panel: #121821;
+      --bg-card: #171f2b;
+      --bg-card-hover: #1d2736;
+      --border-subtle: #243042;
+      --border-strong: #33435a;
+
+      --text-primary: #eef3f8;
+      --text-secondary: #9aa8bc;
+      --text-muted: #67768c;
+
+      --accent-cyan: #38bdf8;
+      --accent-blue: #3b82f6;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.42);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --red-border: rgba(239, 68, 68, 0.48);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.45);
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── 1. Top Header Bar ──────────────────────────────────────── */
+    .top-header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .header-status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .badge-connected {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .badge-connected .dot {
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .badge-disconnected {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .badge-demo {
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .verdict-badge {
+      padding: 7px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+    }
+
+    .verdict-pass {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .verdict-warning {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    .verdict-fail {
+      color: #ff6b6b;
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.18);
+    }
+
+    /* Toggle Switch */
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 38px;
+      height: 20px;
+      display: inline-block;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #2b3748;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--accent-cyan);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+      background: #081018;
+    }
+
+    /* ── 2. Dimension Input & Controls Panel ────────────────────── */
+    .controls-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dimensions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .inputs-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field input {
+      width: 145px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .calc-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sweep-pill {
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+
+    .sweep-pill strong {
+      color: var(--accent-cyan);
+    }
+
+    .reach-warning {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .reach-warning.visible {
+      display: inline-flex;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: #485e7d;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--red);
+    }
+
+    .cmd-feedback {
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    /* ── Main 2-Column Layout ───────────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.15fr) minmax(360px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .panel-meta {
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    /* ── 3. Live Polar Wiper Canvas ─────────────────────────────── */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      background: #0d131b;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    #polarCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-swatch.normal {
+      background: var(--green);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+    }
+
+    .dot-swatch.dent {
+      background: var(--red);
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+    }
+
+    .dot-swatch.arm {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 6px var(--accent-cyan);
+    }
+
+    .dot-swatch.zone {
+      border-radius: 2px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px dashed var(--accent-cyan);
+    }
+
+    .point-inspector {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 580px) {
+      .point-inspector {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .inspector-kv span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspector-kv strong {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-primary);
+    }
+
+    /* ── 4. Right Panel: Alignment & Metrics ────────────────────── */
+    .alignment-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alignment-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .align-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .align-ok {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .align-bad {
+      background: var(--red-bg);
+      color: #ff6b6b;
+      border: 1px solid var(--red-border);
+    }
+
+    .align-readout {
+      text-align: right;
+    }
+
+    .align-deg {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .align-sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      background: #10161f;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .gauge-tolerance-zone {
+      position: absolute;
+      left: 30%;
+      width: 40%;
+      top: 0;
+      bottom: 0;
+      background: rgba(34, 197, 94, 0.22);
+      border-left: 1px dashed rgba(34, 197, 94, 0.7);
+      border-right: 1px dashed rgba(34, 197, 94, 0.7);
+    }
+
+    .gauge-center-tick {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .gauge-marker {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 6px;
+      border-radius: 999px;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      transform: translateX(-50%);
+      left: 50%;
+      transition: left 0.2s ease, background-color 0.2s ease;
+    }
+
+    .gauge-marker.out-of-tol {
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+    }
+
+    .gauge-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: #10161f;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      transition: width 0.2s ease;
+    }
+
+    .health-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .health-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .health-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .health-name {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .health-state {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .health-ok {
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .health-warn {
+      color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .health-err {
+      color: #ff6b6b;
+      background: var(--red-bg);
+    }
+
+    /* ── 5. Recent Scans Log Table ──────────────────────────────── */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    td {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      padding: 18px;
+    }
+
+    .log-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Top Header Bar -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20a8 8 0 0 0 8-8"/>
+            <path d="M4 12a8 8 0 0 1 16 0"/>
+            <path d="M12 12l4-5"/>
+            <circle cx="12" cy="12" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Wiper Surface &amp; Alignment Inspector</h1>
+          <div class="brand-sub">Glyph ESP32-S3 (192.168.4.1) &middot; QMC6309 (0x7C) &middot; Polar Wiper Arm (25 cm reach)</div>
+        </div>
+      </div>
+
+      <div class="header-status-group">
+        <span id="connBadge" class="badge badge-disconnected">
+          <span class="dot"></span>
+          <span id="connText">Disconnected</span>
+        </span>
+
+        <span id="verdictBadge" class="verdict-badge">READY</span>
+
+        <label class="toggle-wrap" for="demoToggle">
+          <span>Demo Mode</span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="demoToggle" />
+            <span class="toggle-slider"></span>
+          </span>
+        </label>
+      </div>
+    </header>
+
+    <!-- 2. Dimension Input & Controls Panel -->
+    <section class="controls-panel" aria-label="Target Dimensions and Controls">
+      <div class="dimensions-row">
+        <div class="inputs-group">
+          <div class="field">
+            <label for="inputWidth">Object Width (cm)</label>
+            <input id="inputWidth" type="number" min="1" max="40" step="0.5" value="10" />
+          </div>
+          <div class="field">
+            <label for="inputLength">Object Length / Depth (cm)</label>
+            <input id="inputLength" type="number" min="1" max="24" step="0.5" value="8" />
+          </div>
+          <div class="field">
+            <label for="inputStartDist">Start Distance (cm)</label>
+            <input id="inputStartDist" type="number" min="2" max="22" step="0.5" value="10" />
+          </div>
+        </div>
+
+        <div class="calc-info">
+          <div class="sweep-pill">
+            Max Sweep Angle: <strong id="calcSweepAngle">&plusmn;26.6&deg;</strong>
+          </div>
+          <div id="reachWarning" class="reach-warning" role="alert">
+            &#9888; Reach Exceeded: <span id="reachWarningVal">d0 + L &gt; 24.5 cm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <div class="btn-group">
+          <button id="btnStart" class="btn btn-primary" type="button">&#9654; Start Wiper Scan</button>
+          <button id="btnHome" class="btn" type="button">&#8962; Home (0&deg;, 0&deg;)</button>
+          <button id="btnStop" class="btn btn-danger" type="button">&#9632; Stop</button>
+          <button id="btnReset" class="btn" type="button">&#8635; Reset Map</button>
+          <button id="btnExport" class="btn" type="button">&#8681; Export CSV</button>
+        </div>
+        <div id="cmdFeedback" class="cmd-feedback">Mode: IDLE &middot; Polling 192.168.4.1/data (250 ms)</div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Grid -->
+    <main class="main-grid">
+      <!-- 3. Left Panel — Live Polar Wiper Scan Map -->
+      <section class="panel" aria-label="Live Polar Wiper Scan Map">
+        <div class="panel-header">
+          <h2 class="panel-title">Live Polar Wiper Scan Map</h2>
+          <span class="panel-meta" id="pointsCountMeta">0 points plotted</span>
+        </div>
+
+        <div class="canvas-container">
+          <canvas id="polarCanvas"></canvas>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot-swatch normal"></span> Normal</span>
+            <span class="legend-item"><span class="dot-swatch dent"></span> Dent Detected</span>
+            <span class="legend-item"><span class="dot-swatch arm"></span> 2-Link Arm</span>
+            <span class="legend-item"><span class="dot-swatch zone"></span> Target Fan</span>
+          </div>
+          <span>Hover or click dot to inspect</span>
+        </div>
+
+        <div class="point-inspector">
+          <div class="inspector-kv">
+            <span>Coords (X, Y)</span>
+            <strong id="inspXY">&mdash;</strong>
+          </div>
+          <div class="inspector-kv">
+            <span>Polar (r, &theta;)</span>
+            <strong id="inspPolar">&mdash;</strong>
+          </div>
+          <div class="inspector-kv">
+            <span>Mag Dev (&Delta;B)</span>
+            <strong id="inspDelta">&mdash;</strong>
+          </div>
+          <div class="inspector-kv">
+            <span>Status</span>
+            <strong id="inspStatus">No point selected</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Right Panel — Alignment & Defect Metrics -->
+      <section class="panel" aria-label="Alignment and Defect Metrics">
+        <div class="panel-header">
+          <h2 class="panel-title">Alignment &amp; Defect Metrics</h2>
+          <span class="panel-meta" id="armModeMeta">MODE: IDLE</span>
+        </div>
+
+        <!-- Alignment Status + Horizontal Gauge -->
+        <div class="alignment-box">
+          <div class="alignment-top">
+            <div>
+              <div class="metric-label" style="margin-bottom: 6px;">Surface Alignment (&plusmn;2.0&deg; Tol)</div>
+              <span id="alignPill" class="align-status-pill align-ok">ALIGNED</span>
+            </div>
+            <div class="align-readout">
+              <div id="alignOffsetVal" class="align-deg">+0.0&deg;</div>
+              <div id="headingVal" class="align-sub">Heading: 0.0&deg;</div>
+            </div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-track" aria-label="Alignment offset gauge">
+              <div class="gauge-tolerance-zone" title="±2.0° Tolerance"></div>
+              <div class="gauge-center-tick"></div>
+              <div id="gaugeMarker" class="gauge-marker"></div>
+            </div>
+            <div class="gauge-scale">
+              <span>-5.0&deg;</span>
+              <span>-2.0&deg;</span>
+              <span>0.0&deg;</span>
+              <span>+2.0&deg;</span>
+              <span>+5.0&deg;</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="cards-grid">
+          <div class="metric-card">
+            <span class="metric-label">Total Dents Found</span>
+            <span id="dentsCount" class="metric-value">0</span>
+            <span id="dentsSub" class="metric-sub">0 points scanned</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Max Anomaly (&Delta;B)</span>
+            <span id="maxDeltaVal" class="metric-value">0</span>
+            <span class="metric-sub">Peak magnetic deviation</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Scan Progress</span>
+            <span id="progressVal" class="metric-value">0%</span>
+            <div class="progress-bar-bg">
+              <div id="progressFill" class="progress-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Current Polar (r, &theta;)</span>
+            <span id="polarReadout" class="metric-value">0.0 cm, 0.0&deg;</span>
+            <span id="armAngles" class="metric-sub">&theta;1: 0&deg; &middot; &theta;2: 0&deg;</span>
+          </div>
+        </div>
+
+        <!-- System Health -->
+        <div>
+          <div class="metric-label" style="margin-bottom: 8px;">System Health</div>
+          <div class="health-row">
+            <div class="health-item">
+              <span class="health-name">Glyph S3</span>
+              <span id="healthMcu" class="health-state health-err">OFFLINE</span>
+            </div>
+            <div class="health-item">
+              <span class="health-name">QMC6309 (0x7C)</span>
+              <span id="healthSensor" class="health-state health-warn">UNKNOWN</span>
+            </div>
+            <div class="health-item">
+              <span class="health-name">Servos (D9/D10)</span>
+              <span id="healthServos" class="health-state health-warn">IDLE</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 5. Recent Scans Log Table -->
+    <section class="panel" aria-label="Recent Scans Log">
+      <div class="panel-header">
+        <h2 class="panel-title">Recent Scans Log</h2>
+        <span class="panel-meta" id="logCountMeta">0 completed scans</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scan ID</th>
+              <th>Timestamp</th>
+              <th>Dimensions (W &times; H)</th>
+              <th>Dents Found</th>
+              <th>Alignment Offset</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="scanLogBody">
+            <tr class="empty-row">
+              <td colspan="6">No completed scans recorded yet. Complete a wiper scan to log results.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DEVICE_BASE = "http://192.168.4.1";
+      const POLL_INTERVAL_MS = 250;
+      const LINK_LEN = 12.5;
+      const MAX_REACH = 25.0;
+      const SAFE_REACH = 24.5;
+      const ALIGN_TOLERANCE = 2.0;
+      const GAUGE_RANGE = 5.0;
+
+      const state = {
+        demoMode: false,
+        connected: false,
+        points: [], // { x, y, r, angle, magDelta, dent }
+        hoveredPoint: null,
+        selectedPoint: null,
+        latest: {
+          x: 0,
+          y: 0,
+          r: 0,
+          angle: 90,
+          t1: 0,
+          t2: 0,
+          heading: 0,
+          alignOffset: 0,
+          aligned: true,
+          magDelta: 0,
+          dent: false,
+          progress: 0,
+          mode: "IDLE",
+          sensorOk: false
+        },
+        scanCounter: 0,
+        scanLoggedForCurrentRun: false,
+        logs: [],
+        pollTimer: null,
+        pollInFlight: false,
+        demo: {
+          timer: null,
+          running: false,
+          stepIndex: 0,
+          sequence: [],
+          baseAlignDrift: 0.5
+        }
+      };
+
+      const el = {
+        connBadge: document.getElementById("connBadge"),
+        connText: document.getElementById("connText"),
+        verdictBadge: document.getElementById("verdictBadge"),
+        demoToggle: document.getElementById("demoToggle"),
+        inputWidth: document.getElementById("inputWidth"),
+        inputLength: document.getElementById("inputLength"),
+        inputStartDist: document.getElementById("inputStartDist"),
+        calcSweepAngle: document.getElementById("calcSweepAngle"),
+        reachWarning: document.getElementById("reachWarning"),
+        reachWarningVal: document.getElementById("reachWarningVal"),
+        btnStart: document.getElementById("btnStart"),
+        btnHome: document.getElementById("btnHome"),
+        btnStop: document.getElementById("btnStop"),
+        btnReset: document.getElementById("btnReset"),
+        btnExport: document.getElementById("btnExport"),
+        cmdFeedback: document.getElementById("cmdFeedback"),
+        pointsCountMeta: document.getElementById("pointsCountMeta"),
+        polarCanvas: document.getElementById("polarCanvas"),
+        inspXY: document.getElementById("inspXY"),
+        inspPolar: document.getElementById("inspPolar"),
+        inspDelta: document.getElementById("inspDelta"),
+        inspStatus: document.getElementById("inspStatus"),
+        armModeMeta: document.getElementById("armModeMeta"),
+        alignPill: document.getElementById("alignPill"),
+        alignOffsetVal: document.getElementById("alignOffsetVal"),
+        headingVal: document.getElementById("headingVal"),
+        gaugeMarker: document.getElementById("gaugeMarker"),
+        dentsCount: document.getElementById("dentsCount"),
+        dentsSub: document.getElementById("dentsSub"),
+        maxDeltaVal: document.getElementById("maxDeltaVal"),
+        progressVal: document.getElementById("progressVal"),
+        progressFill: document.getElementById("progressFill"),
+        polarReadout: document.getElementById("polarReadout"),
+        armAngles: document.getElementById("armAngles"),
+        healthMcu: document.getElementById("healthMcu"),
+        healthSensor: document.getElementById("healthSensor"),
+        healthServos: document.getElementById("healthServos"),
+        scanLogBody: document.getElementById("scanLogBody"),
+        logCountMeta: document.getElementById("logCountMeta")
+      };
+
+      const ctx = el.polarCanvas.getContext("2d");
+
+      // ── Target Dimensions & Geometry ─────────────────────────────
+      function getDimensions() {
+        const width = Math.max(1, Number(el.inputWidth.value) || 10);
+        const length = Math.max(1, Number(el.inputLength.value) || 8);
+        const startDist = Math.max(1, Number(el.inputStartDist.value) || 10);
+        const thetaMaxRad = Math.atan2(width / 2, startDist);
+        const thetaMaxDeg = (thetaMaxRad * 180) / Math.PI;
+        const maxR = startDist + length;
+        return { width, length, startDist, thetaMaxRad, thetaMaxDeg, maxR };
+      }
+
+      function updateDimensionCalculations() {
+        const dim = getDimensions();
+        el.calcSweepAngle.textContent = `±${dim.thetaMaxDeg.toFixed(1)}°`;
+
+        if (dim.maxR > SAFE_REACH) {
+          el.reachWarning.classList.add("visible");
+          el.reachWarningVal.textContent = `${dim.startDist.toFixed(1)} + ${dim.length.toFixed(1)} = ${dim.maxR.toFixed(1)} cm > 24.5 cm`;
+        } else {
+          el.reachWarning.classList.remove("visible");
+        }
+        drawPolarCanvas();
+      }
+
+      // 2-Link Planar IK (L1 = L2 = 12.5 cm) to find elbow position for (x, y)
+      function solveElbow(x, y) {
+        const dist = Math.hypot(x, y);
+        if (dist < 0.01) {
+          return { ex: LINK_LEN, ey: 0, tx: 0, ty: 0 };
+        }
+        const clampedDist = Math.min(dist, MAX_REACH - 0.001);
+        const scale = clampedDist / dist;
+        const tx = x * scale;
+        const ty = y * scale;
+
+        const cosA = Math.max(-1, Math.min(1, clampedDist / (2 * LINK_LEN)));
+        const baseAngle = Math.atan2(ty, tx);
+        const elbowAngle = baseAngle - Math.acos(cosA);
+        return {
+          ex: LINK_LEN * Math.cos(elbowAngle),
+          ey: LINK_LEN * Math.sin(elbowAngle),
+          tx,
+          ty
+        };
+      }
+
+      // ── Canvas Coordinate Mapping ────────────────────────────────
+      function getCanvasMetrics() {
+        const rect = el.polarCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(220, Math.floor(rect.height));
+
+        if (el.polarCanvas.width !== w * dpr || el.polarCanvas.height !== h * dpr) {
+          el.polarCanvas.width = w * dpr;
+          el.polarCanvas.height = h * dpr;
+        }
+
+        const padBottom = 28;
+        const padTop = 20;
+        const padSide = 24;
+        const scale = Math.min((w - padSide * 2) / (MAX_REACH * 2), (h - padTop - padBottom) / MAX_REACH);
+        const originX = w / 2;
+        const originY = h - padBottom;
+
+        return { w, h, dpr, scale, originX, originY };
+      }
+
+      function worldToCanvas(wx, wy, m) {
+        return {
+          cx: m.originX + wx * m.scale,
+          cy: m.originY - wy * m.scale
+        };
+      }
+
+      function drawPolarCanvas() {
+        const m = getCanvasMetrics();
+        const dim = getDimensions();
+
+        ctx.save();
+        ctx.scale(m.dpr, m.dpr);
+        ctx.clearRect(0, 0, m.w, m.h);
+
+        // Background radial rings (5, 10, 15, 20, 25 cm)
+        for (let r = 5; r <= MAX_REACH; r += 5) {
+          const radPx = r * m.scale;
+          ctx.beginPath();
+          ctx.arc(m.originX, m.originY, radPx, Math.PI, 0, false);
+          ctx.strokeStyle = r === MAX_REACH ? "rgba(56, 189, 248, 0.45)" : "rgba(51, 67, 90, 0.55)";
+          ctx.lineWidth = r === MAX_REACH ? 1.6 : 1;
+          ctx.setLineDash(r === MAX_REACH ? [] : [4, 4]);
+          ctx.stroke();
+
+          // Radius label
+          ctx.fillStyle = "#67768c";
+          ctx.font = "11px monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(`${r}cm`, m.originX + radPx - 28, m.originY - 5);
+        }
+        ctx.setLineDash([]);
+
+        // Baseline (y = 0)
+        ctx.beginPath();
+        ctx.moveTo(m.originX - MAX_REACH * m.scale, m.originY);
+        ctx.lineTo(m.originX + MAX_REACH * m.scale, m.originY);
+        ctx.strokeStyle = "rgba(51, 67, 90, 0.8)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Radial angle spokes every 30 deg
+        for (let deg = -60; deg <= 60; deg += 30) {
+          const rad = ((90 - deg) * Math.PI) / 180;
+          const end = worldToCanvas(MAX_REACH * Math.cos(rad), MAX_REACH * Math.sin(rad), m);
+          ctx.beginPath();
+          ctx.moveTo(m.originX, m.originY);
+          ctx.lineTo(end.cx, end.cy);
+          ctx.strokeStyle = deg === 0 ? "rgba(103, 118, 140, 0.5)" : "rgba(51, 67, 90, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Target Fan / Arc Region (centered at +Y axis, i.e., -PI/2 in canvas coords)
+        const rInner = Math.min(dim.startDist, MAX_REACH) * m.scale;
+        const rOuter = Math.min(dim.maxR, MAX_REACH) * m.scale;
+        const centerCanvasAngle = -Math.PI / 2;
+        const aStart = centerCanvasAngle - dim.thetaMaxRad;
+        const aEnd = centerCanvasAngle + dim.thetaMaxRad;
+
+        ctx.beginPath();
+        ctx.arc(m.originX, m.originY, rOuter, aStart, aEnd, false);
+        ctx.arc(m.originX, m.originY, rInner, aEnd, aStart, true);
+        ctx.closePath();
+        ctx.fillStyle = dim.maxR > SAFE_REACH ? "rgba(245, 158, 11, 0.10)" : "rgba(56, 189, 248, 0.10)";
+        ctx.fill();
+        ctx.strokeStyle = dim.maxR > SAFE_REACH ? "rgba(245, 158, 11, 0.7)" : "rgba(56, 189, 248, 0.65)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Scanned points
+        const activeInspect = state.hoveredPoint || state.selectedPoint;
+        for (const pt of state.points) {
+          const { cx, cy } = worldToCanvas(pt.x, pt.y, m);
+          const isInspected = activeInspect === pt;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, pt.dent ? 5.2 : 4.0, 0, Math.PI * 2);
+          ctx.fillStyle = pt.dent ? "#ef4444" : "#22c55e";
+          ctx.fill();
+
+          if (pt.dent) {
+            ctx.strokeStyle = "rgba(255, 150, 150, 0.8)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          if (isInspected) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          }
+        }
+
+        // Live 2-Link Robotic Arm
+        const armX = Number(state.latest.x) || 0;
+        const armY = Number(state.latest.y) || 0;
+        if (state.connected || state.demoMode || armX !== 0 || armY !== 0) {
+          const { ex, ey, tx, ty } = solveElbow(armX, armY);
+          const base = worldToCanvas(0, 0, m);
+          const elbow = worldToCanvas(ex, ey, m);
+          const tip = worldToCanvas(tx, ty, m);
+
+          ctx.beginPath();
+          ctx.moveTo(base.cx, base.cy);
+          ctx.lineTo(elbow.cx, elbow.cy);
+          ctx.lineTo(tip.cx, tip.cy);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+
+          // Joints
+          [base, elbow].forEach((j) => {
+            ctx.beginPath();
+            ctx.arc(j.cx, j.cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#0b0f14";
+            ctx.fill();
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          });
+
+          // End-effector sensor head
+          ctx.beginPath();
+          ctx.arc(tip.cx, tip.cy, 6, 0, Math.PI * 2);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else {
+          // Base origin marker
+          ctx.beginPath();
+          ctx.arc(m.originX, m.originY, 5, 0, Math.PI * 2);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Hit-test nearest plotted point for hover/click
+      function findPointAtCanvasEvent(evt) {
+        if (state.points.length === 0) return null;
+        const rect = el.polarCanvas.getBoundingClientRect();
+        const px = evt.clientX - rect.left;
+        const py = evt.clientY - rect.top;
+        const m = getCanvasMetrics();
+
+        let closest = null;
+        let minDist = 14; // px threshold
+        for (const pt of state.points) {
+          const { cx, cy } = worldToCanvas(pt.x, pt.y, m);
+          const d = Math.hypot(cx - px, cy - py);
+          if (d < minDist) {
+            minDist = d;
+            closest = pt;
+          }
+        }
+        return closest;
+      }
+
+      function renderInspector() {
+        const pt = state.hoveredPoint || state.selectedPoint;
+        if (!pt) {
+          el.inspXY.textContent = "—";
+          el.inspPolar.textContent = "—";
+          el.inspDelta.textContent = "—";
+          el.inspStatus.textContent = "No point selected";
+          el.inspStatus.style.color = "var(--text-secondary)";
+          return;
+        }
+        el.inspXY.textContent = `(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) cm`;
+        el.inspPolar.textContent = `${pt.r.toFixed(1)} cm, ${pt.angle.toFixed(1)}°`;
+        el.inspDelta.textContent = `${pt.magDelta}`;
+        if (pt.dent) {
+          el.inspStatus.textContent = "Dent Detected";
+          el.inspStatus.style.color = "#ff6b6b";
+        } else {
+          el.inspStatus.textContent = "Normal";
+          el.inspStatus.style.color = "var(--green)";
+        }
+      }
+
+      function computeSummary() {
+        let dentsFound = 0;
+        let maxDelta = 0;
+        for (const pt of state.points) {
+          if (pt.dent) dentsFound++;
+          if (Math.abs(pt.magDelta) > maxDelta) maxDelta = Math.abs(pt.magDelta);
+        }
+        return { totalPoints: state.points.length, dentsFound, maxDelta };
+      }
+
+      function renderDashboard() {
+        const d = state.latest;
+        const { totalPoints, dentsFound, maxDelta } = computeSummary();
+
+        el.pointsCountMeta.textContent = `${totalPoints} point${totalPoints === 1 ? "" : "s"} plotted`;
+
+        // Connection Badge
+        el.connBadge.classList.remove("badge-connected", "badge-disconnected", "badge-demo");
+        if (state.demoMode) {
+          el.connBadge.classList.add("badge-demo");
+          el.connText.textContent = "Demo Mode";
+        } else if (state.connected) {
+          el.connBadge.classList.add("badge-connected");
+          el.connText.textContent = "Connected";
+        } else {
+          el.connBadge.classList.add("badge-disconnected");
+          el.connText.textContent = "Disconnected";
+        }
+
+        // Overall Verdict
+        const offset = Number(d.alignOffset) || 0;
+        const isAligned = Boolean(d.aligned) && Math.abs(offset) <= ALIGN_TOLERANCE;
+        el.verdictBadge.classList.remove("verdict-pass", "verdict-warning", "verdict-fail");
+
+        if (dentsFound > 0) {
+          el.verdictBadge.textContent = "FAIL / DENT DETECTED";
+          el.verdictBadge.classList.add("verdict-fail");
+        } else if ((totalPoints > 0 || state.connected || state.demoMode) && (!isAligned || !d.sensorOk)) {
+          el.verdictBadge.textContent = "WARNING";
+          el.verdictBadge.classList.add("verdict-warning");
+        } else if (totalPoints > 0) {
+          el.verdictBadge.textContent = "PASS";
+          el.verdictBadge.classList.add("verdict-pass");
+        } else {
+          el.verdictBadge.textContent = "READY";
+        }
+
+        // Alignment Gauge
+        const sign = offset > 0 ? "+" : "";
+        el.alignOffsetVal.textContent = `${sign}${offset.toFixed(1)}°`;
+        el.headingVal.textContent = `Heading: ${(Number(d.heading) || 0).toFixed(1)}°`;
+
+        el.alignPill.classList.remove("align-ok", "align-bad");
+        if (isAligned) {
+          el.alignPill.textContent = "ALIGNED";
+          el.alignPill.classList.add("align-ok");
+        } else {
+          el.alignPill.textContent = "MISALIGNED";
+          el.alignPill.classList.add("align-bad");
+        }
+
+        const clamped = Math.max(-GAUGE_RANGE, Math.min(GAUGE_RANGE, offset));
+        const pct = ((clamped + GAUGE_RANGE) / (2 * GAUGE_RANGE)) * 100;
+        el.gaugeMarker.style.left = `${pct}%`;
+        el.gaugeMarker.classList.toggle("out-of-tol", !isAligned);
+
+        // Metric Cards
+        el.dentsCount.textContent = String(dentsFound);
+        el.dentsCount.style.color = dentsFound > 0 ? "#ff6b6b" : "var(--text-primary)";
+        el.dentsSub.textContent = `${totalPoints} points scanned`;
+        el.maxDeltaVal.textContent = String(maxDelta);
+
+        const prog = Math.max(0, Math.min(100, Math.round(Number(d.progress) || 0)));
+        el.progressVal.textContent = `${prog}%`;
+        el.progressFill.style.width = `${prog}%`;
+
+        const rVal = Number(d.r) || Math.hypot(Number(d.x) || 0, Number(d.y) || 0);
+        const angVal = Number(d.angle) || 0;
+        el.polarReadout.textContent = `${rVal.toFixed(1)} cm, ${angVal.toFixed(1)}°`;
+        el.armAngles.innerHTML = `&theta;1: ${Math.round(Number(d.t1) || 0)}&deg; &middot; &theta;2: ${Math.round(Number(d.t2) || 0)}&deg;`;
+        el.armModeMeta.textContent = `MODE: ${String(d.mode || "IDLE").toUpperCase()}`;
+
+        // System Health
+        el.healthMcu.className = "health-state " + (state.demoMode ? "health-ok" : state.connected ? "health-ok" : "health-err");
+        el.healthMcu.textContent = state.demoMode ? "SIMULATED" : state.connected ? "ONLINE" : "OFFLINE";
+
+        if (!state.connected && !state.demoMode) {
+          el.healthSensor.className = "health-state health-warn";
+          el.healthSensor.textContent = "UNKNOWN";
+        } else if (d.sensorOk) {
+          el.healthSensor.className = "health-state health-ok";
+          el.healthSensor.textContent = "OK";
+        } else {
+          el.healthSensor.className = "health-state health-err";
+          el.healthSensor.textContent = "FAULT";
+        }
+
+        const modeUpper = String(d.mode || "IDLE").toUpperCase();
+        if (!state.connected && !state.demoMode) {
+          el.healthServos.className = "health-state health-warn";
+          el.healthServos.textContent = "IDLE";
+        } else if (modeUpper === "SCANNING" || modeUpper === "HOMING") {
+          el.healthServos.className = "health-state health-ok";
+          el.healthServos.textContent = modeUpper;
+        } else {
+          el.healthServos.className = "health-state health-ok";
+          el.healthServos.textContent = "READY";
+        }
+
+        drawPolarCanvas();
+        renderInspector();
+      }
+
+      function renderLogs() {
+        el.logCountMeta.textContent = `${state.logs.length} completed scan${state.logs.length === 1 ? "" : "s"}`;
+        if (state.logs.length === 0) {
+          el.scanLogBody.innerHTML = `
+            <tr class="empty-row">
+              <td colspan="6">No completed scans recorded yet. Complete a wiper scan to log results.</td>
+            </tr>`;
+          return;
+        }
+
+        el.scanLogBody.innerHTML = "";
+        for (const entry of state.logs) {
+          const tr = document.createElement("tr");
+          const badgeClass =
+            entry.verdict === "PASS"
+              ? "verdict-pass"
+              : entry.verdict === "WARNING"
+              ? "verdict-warning"
+              : "verdict-fail";
+
+          tr.innerHTML = `
+            <td>${entry.id}</td>
+            <td>${entry.timestamp}</td>
+            <td>${entry.dimensions}</td>
+            <td>${entry.dentsFound}</td>
+            <td>${entry.alignOffset}</td>
+            <td><span class="log-badge ${badgeClass}">${entry.verdict}</span></td>
+          `;
+          el.scanLogBody.appendChild(tr);
+        }
+      }
+
+      function maybeLogCompletedScan(payload) {
+        const { totalPoints, dentsFound } = computeSummary();
+        const prog = Number(payload.progress) || 0;
+        const modeUpper = String(payload.mode || "").toUpperCase();
+
+        const isComplete = (prog >= 100 || modeUpper === "COMPLETE" || modeUpper === "DONE") && totalPoints > 0;
+        if (isComplete && !state.scanLoggedForCurrentRun) {
+          state.scanLoggedForCurrentRun = true;
+          state.scanCounter++;
+          const dim = getDimensions();
+          const offset = Number(payload.alignOffset) || 0;
+          const isAligned = Boolean(payload.aligned) && Math.abs(offset) <= ALIGN_TOLERANCE;
+          const verdict = dentsFound > 0 ? "FAIL / DENT DETECTED" : !isAligned ? "WARNING" : "PASS";
+          const sign = offset > 0 ? "+" : "";
+
+          state.logs.unshift({
+            id: `WPR-${String(state.scanCounter).padStart(3, "0")}`,
+            timestamp: new Date().toLocaleTimeString(),
+            dimensions: `${dim.width} × ${dim.length} cm`,
+            dentsFound,
+            alignOffset: `${sign}${offset.toFixed(1)}°`,
+            verdict
+          });
+          if (state.logs.length > 20) state.logs.pop();
+          renderLogs();
+        }
+      }
+
+      function ingestData(payload) {
+        if (!payload || typeof payload !== "object") return;
+
+        const modeUpper = String(payload.mode || "").toUpperCase();
+        if (modeUpper === "SCANNING" && Number(payload.progress) < 15) {
+          state.scanLoggedForCurrentRun = false;
+        }
+
+        state.latest = { ...state.latest, ...payload };
+
+        const x = Number(payload.x);
+        const y = Number(payload.y);
+        if (modeUpper === "SCANNING" && Number.isFinite(x) && Number.isFinite(y)) {
+          const r = Number.isFinite(Number(payload.r)) ? Number(payload.r) : Math.hypot(x, y);
+          const angle = Number.isFinite(Number(payload.angle))
+            ? Number(payload.angle)
+            : (Math.atan2(y, x) * 180) / Math.PI;
+          const magDelta = Math.round(Number(payload.magDelta) || 0);
+          const dent = Boolean(payload.dent);
+
+          // Avoid duplicate consecutive point if arm hasn't moved
+          const last = state.points[state.points.length - 1];
+          if (!last || Math.hypot(last.x - x, last.y - y) > 0.05) {
+            state.points.push({ x, y, r, angle, magDelta, dent });
+          }
+        }
+
+        maybeLogCompletedScan(payload);
+        renderDashboard();
+      }
+
+      // ── Live Polling (250 ms) ────────────────────────────────────
+      async function pollHardware() {
+        if (state.demoMode || state.pollInFlight) return;
+        state.pollInFlight = true;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 750);
+
+        try {
+          const res = await fetch(`${DEVICE_BASE}/data`, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.connected = true;
+          ingestData(data);
+        } catch (_err) {
+          if (state.connected) {
+            state.connected = false;
+          }
+          renderDashboard();
+        } finally {
+          clearTimeout(timeoutId);
+          state.pollInFlight = false;
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        pollHardware();
+        state.pollTimer = setInterval(pollHardware, POLL_INTERVAL_MS);
+      }
+
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      async function sendHardwareCommand(endpoint, label) {
+        if (state.demoMode) return;
+        el.cmdFeedback.textContent = `Sending ${label} (${DEVICE_BASE}${endpoint})...`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 1500);
+        try {
+          const res = await fetch(`${DEVICE_BASE}${endpoint}`, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal
+          });
+          el.cmdFeedback.textContent = res.ok
+            ? `${label} acknowledged (HTTP ${res.status})`
+            : `${label} returned HTTP ${res.status}`;
+        } catch (_err) {
+          el.cmdFeedback.textContent = `${label} failed — Glyph S3 unreachable at ${DEVICE_BASE}`;
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+
+      // ── Demo Mode Simulation (Polar Wiper Sweep) ─────────────────
+      function buildWiperSequence() {
+        const dim = getDimensions();
+        const radialSteps = 6;
+        const angularSteps = 9;
+        const rStart = Math.min(dim.startDist, MAX_REACH - 1);
+        const rEnd = Math.min(dim.maxR, MAX_REACH);
+        const seq = [];
+
+        const dentIndices = new Set();
+        const totalPts = radialSteps * angularSteps;
+        const dentCount = Math.random() < 0.2 ? 0 : Math.floor(Math.random() * 3) + 1;
+        while (dentIndices.size < dentCount) {
+          dentIndices.add(Math.floor(Math.random() * totalPts));
+        }
+
+        let idx = 0;
+        for (let ri = 0; ri < radialSteps; ri++) {
+          const fracR = radialSteps === 1 ? 0 : ri / (radialSteps - 1);
+          const r = rStart + fracR * (rEnd - rStart);
+
+          for (let ai = 0; ai < angularSteps; ai++) {
+            // Back-and-forth wiper sweep
+            const dirStep = ri % 2 === 0 ? ai : angularSteps - 1 - ai;
+            const fracA = (dirStep / (angularSteps - 1)) * 2 - 1; // -1 to +1
+            const sweepRad = fracA * dim.thetaMaxRad;
+            const mathRad = Math.PI / 2 - sweepRad; // 90° is straight ahead (+Y)
+            const x = Number((r * Math.cos(mathRad)).toFixed(2));
+            const y = Number((r * Math.sin(mathRad)).toFixed(2));
+            const angleDeg = Number(((mathRad * 180) / Math.PI).toFixed(1));
+
+            seq.push({
+              x,
+              y,
+              r: Number(r.toFixed(1)),
+              angle: angleDeg,
+              dent: dentIndices.has(idx)
+            });
+            idx++;
+          }
+        }
+        return seq;
+      }
+
+      function computeArmAngles(x, y) {
+        const r2 = x * x + y * y;
+        const cosT2 = Math.max(-1, Math.min(1, (r2 - 2 * LINK_LEN * LINK_LEN) / (2 * LINK_LEN * LINK_LEN)));
+        const t2 = Math.acos(cosT2);
+        const k1 = LINK_LEN + LINK_LEN * Math.cos(t2);
+        const k2 = LINK_LEN * Math.sin(t2);
+        const t1 = Math.atan2(y, x) - Math.atan2(k2, k1);
+        return {
+          t1: Math.round((t1 * 180) / Math.PI),
+          t2: Math.round((t2 * 180) / Math.PI)
+        };
+      }
+
+      function stepDemo() {
+        if (!state.demoMode || !state.demo.running) return;
+        const seq = state.demo.sequence;
+
+        if (state.demo.stepIndex >= seq.length) {
+          state.demo.running = false;
+          clearInterval(state.demo.timer);
+          state.demo.timer = null;
+          ingestData({
+            ...state.latest,
+            progress: 100,
+            mode: "COMPLETE"
+          });
+          el.cmdFeedback.textContent = `Demo wiper scan complete — ${seq.length} points inspected`;
+          return;
+        }
+
+        const pt = seq[state.demo.stepIndex];
+        const { t1, t2 } = computeArmAngles(pt.x, pt.y);
+        const magDelta = pt.dent
+          ? Math.floor(390 + Math.random() * 230)
+          : Math.floor(40 + Math.random() * 140);
+
+        const jitter = (Math.random() - 0.5) * 0.4;
+        const alignOffset = Number((state.demo.baseAlignDrift + jitter).toFixed(1));
+        const aligned = Math.abs(alignOffset) <= ALIGN_TOLERANCE;
+        const progress = Math.round(((state.demo.stepIndex + 1) / seq.length) * 100);
+
+        ingestData({
+          x: pt.x,
+          y: pt.y,
+          r: pt.r,
+          angle: pt.angle,
+          t1,
+          t2,
+          heading: Number((141.0 + alignOffset).toFixed(1)),
+          alignOffset,
+          aligned,
+          magDelta,
+          dent: pt.dent,
+          progress,
+          mode: "SCANNING",
+          sensorOk: true
+        });
+
+        state.demo.stepIndex++;
+      }
+
+      function startDemoScan() {
+        stopDemoScan();
+        state.points = [];
+        state.hoveredPoint = null;
+        state.selectedPoint = null;
+        state.scanLoggedForCurrentRun = false;
+
+        state.demo.sequence = buildWiperSequence();
+        state.demo.stepIndex = 0;
+        state.demo.baseAlignDrift = Math.random() < 0.25
+          ? (Math.random() < 0.5 ? 2.4 : -2.3)
+          : Number(((Math.random() - 0.5) * 2.5).toFixed(1));
+
+        state.demo.running = true;
+        el.cmdFeedback.textContent = "Demo Mode: Running polar wiper sweep...";
+        stepDemo();
+        state.demo.timer = setInterval(stepDemo, 180);
+      }
+
+      function stopDemoScan() {
+        state.demo.running = false;
+        if (state.demo.timer) {
+          clearInterval(state.demo.timer);
+          state.demo.timer = null;
+        }
+      }
+
+      // ── CSV Export ───────────────────────────────────────────────
+      function exportCSV() {
+        const lines = ["point_index,x_cm,y_cm,r_cm,angle_deg,mag_delta,dent_detected"];
+        state.points.forEach((pt, idx) => {
+          lines.push(
+            [
+              idx + 1,
+              pt.x.toFixed(2),
+              pt.y.toFixed(2),
+              pt.r.toFixed(2),
+              pt.angle.toFixed(1),
+              pt.magDelta,
+              pt.dent ? "true" : "false"
+            ].join(",")
+          );
+        });
+
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        a.href = url;
+        a.download = `wiper-scan-${stamp}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        el.cmdFeedback.textContent = `Exported wiper-scan-${stamp}.csv (${state.points.length} points)`;
+      }
+
+      // ── Event Listeners ──────────────────────────────────────────
+      [el.inputWidth, el.inputLength, el.inputStartDist].forEach((input) => {
+        input.addEventListener("input", updateDimensionCalculations);
+      });
+
+      el.polarCanvas.addEventListener("mousemove", (evt) => {
+        const pt = findPointAtCanvasEvent(evt);
+        if (pt !== state.hoveredPoint) {
+          state.hoveredPoint = pt;
+          drawPolarCanvas();
+          renderInspector();
+        }
+      });
+
+      el.polarCanvas.addEventListener("mouseleave", () => {
+        if (state.hoveredPoint) {
+          state.hoveredPoint = null;
+          drawPolarCanvas();
+          renderInspector();
+        }
+      });
+
+      el.polarCanvas.addEventListener("click", (evt) => {
+        const pt = findPointAtCanvasEvent(evt);
+        state.selectedPoint = state.selectedPoint === pt ? null : pt;
+        drawPolarCanvas();
+        renderInspector();
+      });
+
+      window.addEventListener("resize", drawPolarCanvas);
+
+      el.demoToggle.addEventListener("change", (e) => {
+        state.demoMode = e.target.checked;
+        if (state.demoMode) {
+          stopPolling();
+          state.connected = false;
+          startDemoScan();
+        } else {
+          stopDemoScan();
+          state.points = [];
+          state.hoveredPoint = null;
+          state.selectedPoint = null;
+          state.latest = { ...state.latest, progress: 0, mode: "IDLE", sensorOk: false };
+          el.cmdFeedback.textContent = `Mode: IDLE · Polling ${DEVICE_BASE}/data (250 ms)`;
+          renderDashboard();
+          startPolling();
+        }
+      });
+
+      el.btnStart.addEventListener("click", () => {
+        const dim = getDimensions();
+        if (state.demoMode) {
+          startDemoScan();
+        } else {
+          state.scanLoggedForCurrentRun = false;
+          const query = `/start?w=${encodeURIComponent(dim.width)}&h=${encodeURIComponent(dim.length)}&d0=${encodeURIComponent(dim.startDist)}`;
+          sendHardwareCommand(query, "Start Wiper Scan");
+        }
+      });
+
+      el.btnHome.addEventListener("click", () => {
+        if (state.demoMode) {
+          stopDemoScan();
+          ingestData({
+            ...state.latest,
+            x: 25.0,
+            y: 0.0,
+            r: 25.0,
+            angle: 0.0,
+            t1: 0,
+            t2: 0,
+            mode: "HOMED",
+            sensorOk: true
+          });
+          el.cmdFeedback.textContent = "Demo Mode: Arm homed to (0°, 0°)";
+        } else {
+          sendHardwareCommand("/home", "Home (0°, 0°)");
+        }
+      });
+
+      el.btnStop.addEventListener("click", () => {
+        if (state.demoMode) {
+          stopDemoScan();
+          ingestData({ ...state.latest, mode: "STOPPED" });
+          el.cmdFeedback.textContent = "Demo Mode: Wiper scan stopped";
+        } else {
+          sendHardwareCommand("/stop", "Stop");
+        }
+      });
+
+      el.btnReset.addEventListener("click", () => {
+        if (state.demoMode) stopDemoScan();
+        state.points = [];
+        state.hoveredPoint = null;
+        state.selectedPoint = null;
+        state.scanLoggedForCurrentRun = false;
+        state.latest = {
+          ...state.latest,
+          x: 0,
+          y: 0,
+          r: 0,
+          angle: 90,
+          magDelta: 0,
+          dent: false,
+          progress: 0,
+          mode: "IDLE"
+        };
+        el.cmdFeedback.textContent = "Polar map reset";
+        renderDashboard();
+      });
+
+      el.btnExport.addEventListener("click", exportCSV);
+
+      // ── Initialize ───────────────────────────────────────────────
+      updateDimensionCalculations();
+      renderDashboard();
+      renderLogs();
+      startPolling();
+    })();
+  </script>
+</body>
+</html>
